@@ -1,0 +1,13 @@
+# General files
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+
+# Experiment outputs
+*.pt
+data/
+
+# Markdown notes stay local (README.md is the one exception)
+*.md
+!README.md
