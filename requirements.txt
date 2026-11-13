@@ -1,0 +1,28 @@
+# Core data
+numpy==2.3.4
+polars==1.35.1
+pandas==2.3.3
+awkward-pandas==2023.8.0
+pyarrow==26.0.1
+
+# Visualization
+matplotlib==3.10.7
+plotly==7.1.0
+nbformat==5.11.1
+
+# ML / GNN
+torch==2.9.1
+torchvision==0.24.1
+
+# Physics data
+uproot==5.6.8
+
+# Utilities
+tqdm==4.67.1
+
+# Jupyter
+ipython==9.7.0
+ipykernel==7.1.0
+ipywidgets==8.1.8
+
+scipy==1.17.1
