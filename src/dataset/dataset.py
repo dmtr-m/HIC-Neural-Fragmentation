@@ -3,7 +3,8 @@ from typing import Dict, List, Mapping, Optional, Sequence
 import numpy as np
 import polars as pl
 import torch
-from preprocess import Condition, load_events, parse_condition, split_events
+
+from dataset.preprocess import Condition, load_events, parse_condition, split_events
 
 
 def torch_condition(values: torch.Tensor, condition: Condition) -> torch.Tensor:
@@ -21,29 +22,65 @@ def torch_condition(values: torch.Tensor, condition: Condition) -> torch.Tensor:
     return mask
 
 
+PDG_COLUMN = "fParticles.fPdg"
+PDG_FEATURES = ("charge", "baryon_number")
+PROTON, NEUTRON = 2212, 2112
+
+
+def pdg_quantum_numbers(pdg: torch.Tensor) -> Dict[str, torch.Tensor]:
+    """Electric charge (in units of e) and baryon number of (anti)nucleons.
+
+    Protons and neutrons are (2212, 2112); the antiparticles carry the opposite
+    sign of the PDG code. Any other code raises, so that a missing PDG cut fails
+    loudly instead of silently producing wrong features.
+    """
+    is_proton = pdg.abs() == PROTON
+    is_nucleon = is_proton | (pdg.abs() == NEUTRON)
+    if not bool(is_nucleon.all()):
+        unknown = torch.unique(pdg[~is_nucleon]).tolist()
+        raise ValueError(
+            f"Only nucleons are supported, got PDG codes {unknown}; "
+            f"add a particle-wise cut on {PDG_COLUMN}"
+        )
+
+    sign = torch.sign(pdg)
+    return {"charge": sign * is_proton, "baryon_number": sign}
+
+
 def preprocess_event(
     row: Mapping[str, Sequence],
     particle_columns: Sequence[str],
     particle_wise_limits: Mapping[str, Condition],
+    pdg_features: Sequence[str] = (),
 ) -> torch.Tensor:
     """Apply particle-wise cuts to one event and stack the kept particles.
 
     Only the particle lists of `row` are read; event-level scalars are not
-    touched here. Cuts are evaluated in the native dtype of each column (so
-    that e.g. nuclear PDG codes stay exact) and only the output is cast.
+    touched here. Cuts and the decoding of PDG codes into `pdg_features`
+    ("charge", "baryon_number") are done in the native dtype of the columns
+    (so that e.g. nuclear PDG codes stay exact); only the output is cast.
 
-    Returns a float32 tensor of shape (n_kept_particles, len(particle_columns)).
+    Returns a float32 tensor of shape
+    (n_kept_particles, len(particle_columns) + len(pdg_features)), with the
+    derived features after the particle columns.
     """
-    needed = dict.fromkeys([*particle_columns, *particle_wise_limits])
-    columns = {name: torch.from_numpy(np.asarray(row[name])) for name in needed}
+    needed = [*particle_columns, *particle_wise_limits]
+    if pdg_features:
+        needed.append(PDG_COLUMN)
+    columns = {
+        name: torch.from_numpy(np.asarray(row[name])) for name in dict.fromkeys(needed)
+    }
 
-    mask = torch.ones(len(columns[particle_columns[0]]), dtype=torch.bool)
+    mask = torch.ones(len(columns[needed[0]]), dtype=torch.bool)
     for name, condition in particle_wise_limits.items():
         mask &= torch_condition(columns[name], condition)
 
-    return torch.stack(
-        [columns[name][mask].to(torch.float32) for name in particle_columns], dim=1
-    )
+    features = [columns[name][mask] for name in particle_columns]
+    if pdg_features:
+        derived = pdg_quantum_numbers(columns[PDG_COLUMN][mask])
+        features += [derived[name] for name in pdg_features]
+
+    return torch.stack([feature.to(torch.float32) for feature in features], dim=1)
 
 
 class EventsDataset(torch.utils.data.Dataset):
@@ -53,9 +90,12 @@ class EventsDataset(torch.utils.data.Dataset):
       "event":     (len(event_columns),) float32 tensor of event-level scalars,
                    where "fNpa", if requested, is the number of particles kept
                    after the particle-wise cuts;
-      "particles": (n_kept, len(particle_columns)) float32 tensor.
+      "particles": (n_kept, len(particle_columns) + len(pdg_features)) float32
+                   tensor; the PDG-derived features come last.
     The number of particles varies between events, so batching needs a collate
     function. Particle columns are given by their full names, e.g. "fParticles.fPz".
+    `pdg_features` ("charge", "baryon_number") are decoded from fParticles.fPdg,
+    which is why that column itself should not be used as a numeric feature.
     """
 
     def __init__(
@@ -66,6 +106,7 @@ class EventsDataset(torch.utils.data.Dataset):
         particle_wise_limits: Optional[Dict[str, Condition]] = None,
         particle_columns: Optional[List[str]] = None,
         event_columns: Optional[List[str]] = None,
+        pdg_features: Optional[List[str]] = None,
         preload: bool = False,
     ) -> None:
         super().__init__()
@@ -73,6 +114,7 @@ class EventsDataset(torch.utils.data.Dataset):
         self.particle_wise_limits = dict(particle_wise_limits or {})
         self.particle_columns = list(particle_columns or [])
         self.event_columns = list(event_columns or [])
+        self.pdg_features = list(pdg_features or [])
 
         self._validate(events_df)
 
@@ -81,7 +123,12 @@ class EventsDataset(torch.utils.data.Dataset):
 
         # Keep only what is needed: the raw frame holds many unused list columns
         needed = dict.fromkeys(
-            [*self.event_columns, *self.particle_columns, *self.particle_wise_limits]
+            [
+                *self.event_columns,
+                *self.particle_columns,
+                *self.particle_wise_limits,
+                *([PDG_COLUMN] if self.pdg_features else []),
+            ]
         )
         self.events_df = events_df.select(list(needed))
 
@@ -101,7 +148,17 @@ class EventsDataset(torch.utils.data.Dataset):
         if not self.particle_columns:
             raise ValueError("particle_columns must not be empty")
 
-        particle_names = [*self.particle_columns, *self.particle_wise_limits]
+        unknown_features = [f for f in self.pdg_features if f not in PDG_FEATURES]
+        if unknown_features:
+            raise ValueError(
+                f"Unknown pdg_features {unknown_features}; choose from {PDG_FEATURES}"
+            )
+
+        particle_names = [
+            *self.particle_columns,
+            *self.particle_wise_limits,
+            *([PDG_COLUMN] if self.pdg_features else []),
+        ]
         missing = [
             name
             for name in [*self.event_columns, *particle_names]
@@ -123,7 +180,7 @@ class EventsDataset(torch.utils.data.Dataset):
 
     def _process(self, row: Mapping) -> Dict[str, torch.Tensor]:
         particles = preprocess_event(
-            row, self.particle_columns, self.particle_wise_limits
+            row, self.particle_columns, self.particle_wise_limits, self.pdg_features
         )
 
         event = torch.tensor(
@@ -156,6 +213,7 @@ if __name__ == "__main__":
             df,
             particle_wise_limits={
                 "fParticles.fPdg": {2212, 2112},
+                "fParticles.fStatus": {0},
                 "fParticles.fPz": (0, None),
             },
             particle_columns=[
@@ -165,6 +223,7 @@ if __name__ == "__main__":
                 "fParticles.fE",
             ],
             event_columns=["fB", "fPhi", "fNpa"],
+            pdg_features=["charge", "baryon_number"],
         )
         for name, df in splits.items()
     }

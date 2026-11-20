@@ -3,7 +3,12 @@ import polars as pl
 import pytest
 import torch
 
-from dataset.dataset import EventsDataset, preprocess_event, torch_condition
+from dataset.dataset import (
+    EventsDataset,
+    pdg_quantum_numbers,
+    preprocess_event,
+    torch_condition,
+)
 from dataset.preprocess import load_events, parse_condition, polars_condition
 
 PDG = "fParticles.fPdg"
@@ -158,3 +163,68 @@ def test_invalid_arguments_raise(events_df):
         make(events_df, particle_columns=["fB"])  # a scalar is not a particle column
     with pytest.raises(ValueError):
         make(events_df, event_columns=[PX])  # a list is not an event column
+
+
+# --- PDG-derived features -----------------------------------------------------
+
+
+def test_nucleon_charge_and_baryon_number_including_antinucleons():
+    derived = pdg_quantum_numbers(torch.tensor([2212, 2112, -2212, -2112]))
+    assert derived["charge"].tolist() == [1, 0, -1, 0]
+    assert derived["baryon_number"].tolist() == [1, 1, -1, -1]
+
+
+def test_non_nucleons_fail_loudly():
+    with pytest.raises(ValueError, match="211"):
+        pdg_quantum_numbers(torch.tensor([2212, 211]))
+
+
+def test_preprocess_event_appends_pdg_features_after_particle_columns(events_df):
+    limits = {PDG: {2212, 2112}, PZ: (0, None)}
+    particles = preprocess_event(
+        events_df.row(1, named=True), [PX], limits, ["charge", "baryon_number"]
+    )
+    # event 1 keeps a proton (px=50) and a neutron (px=60)
+    assert particles.tolist() == [[50.0, 1.0, 1.0], [60.0, 0.0, 1.0]]
+
+
+def test_pdg_features_follow_the_requested_order(events_df):
+    limits = {PDG: {2212, 2112}}
+    particles = preprocess_event(
+        events_df.row(1, named=True), [PX], limits, ["baryon_number", "charge"]
+    )
+    assert particles[:, 1:].tolist() == [[1.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
+
+
+def test_dataset_items_include_pdg_features(events_df):
+    # the PDG column is read for the features even if it is neither cut on nor output
+    dataset = make(
+        events_df,
+        particle_wise_limits={PDG: {2212, 2112}, PZ: (0, None)},
+        pdg_features=["charge", "baryon_number"],
+    )
+    assert dataset[0]["particles"].shape == (2, 4)
+    assert dataset[2]["particles"].shape == (0, 4)  # fully empty events still work
+
+
+def test_pdg_features_work_without_a_pdg_cut_on_pure_nucleon_data():
+    df = pl.DataFrame({"fB": [1.0], PDG: [[2212, 2112]], PX: [[1.0, 2.0]]})
+    dataset = EventsDataset(
+        df, particle_columns=[PX], pdg_features=["charge"], event_columns=["fB"]
+    )
+    assert dataset[0]["particles"].tolist() == [[1.0, 1.0], [2.0, 0.0]]
+
+
+def test_missing_pdg_cut_raises_when_pions_survive(events_df):
+    dataset = make(
+        events_df,
+        particle_wise_limits={PZ: (0, None)},  # keeps the pion of event 0
+        pdg_features=["charge"],
+    )
+    with pytest.raises(ValueError, match="211"):
+        dataset[0]
+
+
+def test_unknown_pdg_feature_raises(events_df):
+    with pytest.raises(ValueError):
+        make(events_df, pdg_features=["strangeness"])
