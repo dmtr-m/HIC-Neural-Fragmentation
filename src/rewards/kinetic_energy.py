@@ -12,7 +12,8 @@ class KineticEnergyReward(BaseReward):
 
     Reads "momenta" (B, N, 4), ordered as (E*, px*, py*, pz*), and "mass"
     (B, N) from ``nucleons``. Both must be floating point tensors in the same
-    energy units. The wrapper must first boost momenta to their cluster frames.
+    energy units. First call physics.cluster_frame.prepare_cluster_rest_frame
+    with the same masses to reconstruct on-shell energies and boost momenta.
 
     Computes T_C = sum(E_i* - m_i) for active nucleons in cluster C. Returns
     raw totals (B, N) indexed by event-local cluster ID, with unused slots zero.

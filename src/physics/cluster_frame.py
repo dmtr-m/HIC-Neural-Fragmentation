@@ -2,6 +2,7 @@
 
 import torch
 
+from physics.kinematics import on_shell_four_momenta
 from physics.lorentz_boost import boost_phase_space
 
 
@@ -73,3 +74,26 @@ def cluster_rest_frame(
     momenta = torch.where(active, momenta, 0)
     positions = torch.where(active, positions, 0)
     return boost_phase_space(momenta, positions, beta)
+
+
+def prepare_cluster_rest_frame(
+    spatial_momenta: torch.Tensor,
+    positions: torch.Tensor,
+    mass: torch.Tensor,
+    cluster_ids: torch.Tensor,
+    mask: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Prepare reward frames from momenta (B, N, 3) and explicit masses (B, N).
+
+    Reconstruct E = sqrt(p**2 + m**2) before computing fragment velocities and
+    boosting. Stored transport energy is not an input. Use the same masses
+    when evaluating kinetic energy. Coordinates, membership, and return values
+    follow :func:`cluster_rest_frame`, including its unequal output times.
+
+    Padding and unassigned particles are excluded before reconstruction, so
+    their NaNs cannot contaminate values or gradients. Active masses must be
+    positive and use the same energy units and device as spatial momenta.
+    """
+    active = mask & (cluster_ids >= 0)
+    momenta = on_shell_four_momenta(spatial_momenta, mass, active)
+    return cluster_rest_frame(momenta, positions, cluster_ids, mask)

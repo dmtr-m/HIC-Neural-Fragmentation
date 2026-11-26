@@ -10,9 +10,11 @@ import torch.nn as nn
 class BaseReward(nn.Module, ABC):
     """Evaluate a partition using nucleons already in their cluster rest frames.
 
-    Call physics.cluster_frame.cluster_rest_frame once before evaluating reward
-    terms. Reuse its outputs across terms so kinetic and potential rewards share
-    the same explicit transformation. This class does not perform another boost.
+    Call physics.cluster_frame.prepare_cluster_rest_frame once before evaluating
+    reward terms to construct on-shell energies from spatial momenta and explicit
+    masses, then boost to fragment frames. Reuse its outputs across terms so
+    kinetic and potential rewards share the same explicit transformation. This
+    class does not perform another boost.
 
     ``nucleons`` is a mapping of named tensors in original particle order:
       "momenta":   (B, N, 4), ordered as (E*, px*, py*, pz*);
