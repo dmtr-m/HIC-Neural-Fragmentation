@@ -1,11 +1,11 @@
-"""Evaluate spatial MST partitions on existing dataset batches."""
+"""Evaluate MST partitions on existing dataset batches."""
 
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
 import torch
 
-from model.baselines.mst import SpatialMST
+from model.baselines.mst import MomentumMST, SpatialMST
 from rewards.wrapper import RewardWrapper
 
 
@@ -28,13 +28,13 @@ class BaselineEvaluation:
 @torch.no_grad()
 def evaluate_baseline(
     batches: Iterable[Mapping[str, torch.Tensor]],
-    baseline: SpatialMST,
+    baseline: SpatialMST | MomentumMST,
     reward: RewardWrapper,
 ) -> BaselineEvaluation:
     """Cluster and score batches from DataLoader(collate_fn=collate_events).
 
     Supply the configured baseline and RewardWrapper; no physical coefficients,
-    feature indices, cuts, or distance defaults are selected here. Batches need
+    feature indices, cuts, or threshold defaults are selected here. Batches need
     ``particles``, ``mask`` and ``event`` tensors in the existing dataset format.
     The caller places batches and reward modules on compatible devices. Module
     training modes are unchanged; gradients are disabled during evaluation.

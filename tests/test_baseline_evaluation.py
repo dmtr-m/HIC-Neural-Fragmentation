@@ -7,7 +7,7 @@ from torch.utils.data import DataLoader
 
 from dataset.collate import collate_events
 from dataset.dataset import EventsDataset
-from model.baselines import SpatialMST, evaluate_baseline
+from model.baselines import MomentumMST, SpatialMST, evaluate_baseline
 from rewards.coulomb import CoulombEnergyReward
 from rewards.kinetic_energy import KineticEnergyReward
 from rewards.weizsaecker import WeizsaeckerEnergyReward
@@ -63,22 +63,35 @@ def make_reward():
 
 
 @pytest.mark.parametrize("batch_size", [1, 2, 4])
+@pytest.mark.parametrize("kind", ["spatial", "momentum"])
 def test_runner_preserves_event_order_and_returns_analytic_rewards_and_counts(
-    batch_size,
+    batch_size, kind
 ):
-    baseline = SpatialMST(distance_threshold=2.25, **INDICES)
+    if kind == "spatial":
+        baseline = SpatialMST(distance_threshold=2.25, **INDICES)
+        expected_fragments = [2, 2, 0, 1, 0]
+        expected_rewards = [-0.00072, 0, 0, 0, 0]
+    else:
+        baseline = MomentumMST(
+            momentum_threshold=0.1,
+            momentum_indices=INDICES["momentum_indices"],
+            mass_index=INDICES["mass_index"],
+        )
+        expected_fragments = [1, 1, 0, 1, 0]
+        # All momenta match within each event. The distant neutron joins the
+        # pp pair; the moving pp pair joins too, with boosted separation 2.5.
+        expected_rewards = [-0.00072, -0.00144 / 2.5, 0, 0, 0]
     reward = make_reward()
     result = evaluate_baseline(make_loader(batch_size), baseline, reward)
     torch.testing.assert_close(
         result.events, torch.tensor([[10], [20], [30], [40], [50.0]])
     )
     torch.testing.assert_close(result.particle_counts, torch.tensor([3, 2, 0, 1, 0]))
-    torch.testing.assert_close(result.fragment_counts, torch.tensor([2, 2, 0, 1, 0]))
-    # Only the stationary pp pair contributes, as -e^2/d. Moving singletons
-    # have zero internal kinetic energy in their own fragment frames.
+    torch.testing.assert_close(result.fragment_counts, torch.tensor(expected_fragments))
+    # Moving singletons have zero internal kinetic energy in their frames.
     # Allow 0.3 keV for float32 cancellation in boosted E* - m.
     torch.testing.assert_close(
-        result.rewards, torch.tensor([-0.00072, 0, 0, 0, 0]), rtol=1e-5, atol=3e-7
+        result.rewards, torch.tensor(expected_rewards), rtol=1e-5, atol=3e-7
     )
     assert not result.rewards.requires_grad
     assert result.rewards.device.type == result.events.device.type == "cpu"
