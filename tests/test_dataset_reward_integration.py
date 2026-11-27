@@ -10,6 +10,7 @@ from torch.utils.data import DataLoader
 from dataset.collate import collate_events
 from dataset.dataset import EventsDataset
 from dataset.preprocess import load_events
+from model.baselines import SpatialMST
 from rewards.coulomb import CoulombEnergyReward
 from rewards.kinetic_energy import KineticEnergyReward
 from rewards.skyrme2 import Skyrme2EnergyReward
@@ -119,7 +120,10 @@ def pair_reward(momentum, separation, proton_count):
 
 @pytest.mark.parametrize("preload", [False, True])
 @pytest.mark.parametrize("reverse_columns", [False, True])
-def test_parquet_dataset_clustering_and_reward(event_file, preload, reverse_columns):
+@pytest.mark.parametrize("use_mst", [False, True])
+def test_parquet_dataset_clustering_and_reward(
+    event_file, preload, reverse_columns, use_mst
+):
     frame = load_events(str(event_file), event_wise_limits={"fB": (0, 5)})
     assert frame["fEventNr"].to_list() == [10, 20, 30, 40]
     particle_columns = PARTICLE_COLUMNS[::-1] if reverse_columns else PARTICLE_COLUMNS
@@ -192,6 +196,25 @@ def test_parquet_dataset_clustering_and_reward(event_file, preload, reverse_colu
             clusters[row, :n] = torch.tensor(
                 [cluster_by_id[i] for i in kept_ids[event_id]], dtype=torch.int64
             )
+
+        if use_mst:
+            baseline = SpatialMST(
+                distance_threshold=4.0,
+                momentum_indices=wrapper.momentum_indices,
+                position_indices=wrapper.position_indices,
+                mass_index=wrapper.mass_index,
+            )
+            mst_clusters = baseline(batch["particles"], batch["mask"])
+            # These pairs have transverse separations, so pair boosts preserve
+            # their distances (2, 4, and 3 fm). Compare memberships, not ID values.
+            active_pairs = batch["mask"].unsqueeze(-1) & batch["mask"].unsqueeze(-2)
+            torch.testing.assert_close(
+                (mst_clusters.unsqueeze(-1) == mst_clusters.unsqueeze(-2))[
+                    active_pairs
+                ],
+                (clusters.unsqueeze(-1) == clusters.unsqueeze(-2))[active_pairs],
+            )
+            clusters = mst_clusters
 
         reward = wrapper(batch["particles"], clusters, batch["mask"])
         expected = torch.tensor(
