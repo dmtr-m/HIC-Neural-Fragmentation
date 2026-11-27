@@ -55,8 +55,7 @@ def test_pairing_parities(a, z, energy_sign):
     assert result[0, 0].item() == pytest.approx(energy_sign * 2 / math.sqrt(a))
 
 
-@pytest.mark.parametrize("per_nucleon", [False, True])
-def test_interleaved_fragments_and_events_match_reference_values(per_nucleon):
+def test_interleaved_fragments_and_events_match_reference_values():
     # A=8,Z=4 and A=8,Z=3, then the same IDs with the compositions swapped.
     charge = torch.zeros(2, 17, dtype=torch.int64)
     charge[0, [0, 2, 4, 6, 1, 3, 5, 16]] = 1
@@ -66,28 +65,22 @@ def test_interleaved_fragments_and_events_match_reference_values(per_nucleon):
     # Illustrative coefficients in GeV. Reference energies in MeV are
     # -55.569087296526 and -38.200912703474 for the stated formula.
     coefficients = dict(a_v=0.016, a_s=0.018, a_c=0.00072, a_a=0.0235, a_p=0.011)
-    result = make_reward(**coefficients, per_nucleon=per_nucleon)(
+    result = make_reward(**coefficients)(
         nucleons, clusters, torch.ones(2, 17, dtype=torch.bool)
     )
     expected = torch.zeros(2, 17, dtype=torch.float64)
     expected[0, 0] = expected[1, 10] = -0.055569087296526
     expected[0, 10] = expected[1, 0] = -0.038200912703474
-    if per_nucleon:
-        expected /= 8
     torch.testing.assert_close(result, expected, rtol=1e-12, atol=1e-15)
 
 
-def test_per_nucleon_normalization_uses_each_fragments_own_size():
+def test_volume_energy_scales_with_each_fragments_size():
     nucleons = nucleons_for([[1, 1, 0, 0, 0, 1]])
     clusters = torch.tensor([[0, 2, 0, 2, 2, 5]])
     mask = torch.ones(1, 6, dtype=torch.bool)
     total = make_reward(a_v=1)(nucleons, clusters, mask)
-    normalized = make_reward(a_v=1, per_nucleon=True)(nucleons, clusters, mask)
     torch.testing.assert_close(
         total, torch.tensor([[-2, 0, -3, 0, 0, 0]], dtype=torch.float64)
-    )
-    torch.testing.assert_close(
-        normalized, torch.tensor([[-1, 0, -1, 0, 0, 0]], dtype=torch.float64)
     )
 
 
@@ -103,11 +96,10 @@ def test_masked_nan_charge_and_unassigned_particles_are_excluded():
     torch.testing.assert_close(result, expected)
 
 
-@pytest.mark.parametrize("per_nucleon", [False, True])
 @pytest.mark.parametrize("n_particles", [0, 3])
-def test_empty_events_return_finite_zeros(per_nucleon, n_particles):
+def test_empty_events_return_finite_zeros(n_particles):
     nucleons = nucleons_for(torch.full((2, n_particles), float("nan")))
-    result = make_reward(a_v=1, a_s=2, a_c=3, a_a=4, a_p=5, per_nucleon=per_nucleon)(
+    result = make_reward(a_v=1, a_s=2, a_c=3, a_a=4, a_p=5)(
         nucleons,
         torch.full((2, n_particles), -1, dtype=torch.int64),
         torch.zeros(2, n_particles, dtype=torch.bool),
@@ -139,17 +131,16 @@ def test_reference_is_independent_of_momenta_and_positions():
     assert not result.requires_grad
 
 
-@pytest.mark.parametrize("per_nucleon", [False, True])
-def test_gev_and_mev_coefficients_give_equivalent_energies(per_nucleon):
+def test_gev_and_mev_coefficients_give_equivalent_energies():
     coefficients = dict(a_v=0.016, a_s=0.018, a_c=0.00072, a_a=0.0235, a_p=0.011)
     nucleons = nucleons_for([[1, 1, 1, 0, 0, 0, 0, 0]])
     clusters, mask = torch.zeros(1, 8, dtype=torch.int64), torch.ones(
         1, 8, dtype=torch.bool
     )
-    gev = make_reward(**coefficients, per_nucleon=per_nucleon)(nucleons, clusters, mask)
-    mev = make_reward(
-        **{k: 1000 * v for k, v in coefficients.items()}, per_nucleon=per_nucleon
-    )(nucleons, clusters, mask)
+    gev = make_reward(**coefficients)(nucleons, clusters, mask)
+    mev = make_reward(**{k: 1000 * v for k, v in coefficients.items()})(
+        nucleons, clusters, mask
+    )
     torch.testing.assert_close(mev / 1000, gev, rtol=1e-12, atol=1e-15)
 
 

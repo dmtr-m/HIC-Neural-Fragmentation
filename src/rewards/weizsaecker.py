@@ -30,8 +30,8 @@ class WeizsaeckerEnergyReward(BaseReward):
     depend on momenta or coordinates and have no gradients through those fields
     or the discrete composition.
 
-    Returns totals (B, N) indexed by cluster ID. If per_nucleon=True, returns
-    -B/A instead. Empty slots and single nucleons have zero reference energy.
+    Returns total reference energies (B, N) indexed by cluster ID.
+    Empty slots and single nucleons have zero reference energy.
     For A >= 2 the formula is used without clipping, including negative B;
     the liquid-drop approximation is not an accurate light-nucleus mass table.
     """
@@ -43,8 +43,6 @@ class WeizsaeckerEnergyReward(BaseReward):
         a_c: float,
         a_a: float,
         a_p: float,
-        *,
-        per_nucleon: bool = False,
     ) -> None:
         super().__init__()
         for name, value in (
@@ -57,9 +55,6 @@ class WeizsaeckerEnergyReward(BaseReward):
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"{name} must be finite and nonnegative")
             setattr(self, name, float(value))
-        if not isinstance(per_nucleon, bool):
-            raise TypeError("per_nucleon must be bool")
-        self.per_nucleon = per_nucleon
 
     def forward(
         self,
@@ -98,5 +93,4 @@ class WeizsaeckerEnergyReward(BaseReward):
             - self.a_a * (a - 2 * z).square() / a
             + self.a_p * pairing_sign.to(dtype=momenta.dtype) / a.sqrt()
         )
-        energy = -binding / a if self.per_nucleon else -binding
-        return torch.where(count > 1, energy, 0)
+        return torch.where(count > 1, -binding, 0)
