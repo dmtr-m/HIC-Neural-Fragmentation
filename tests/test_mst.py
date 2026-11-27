@@ -218,3 +218,13 @@ def test_nonfinite_active_inputs_are_rejected(index):
 def test_nonpositive_mass_is_rejected():
     with pytest.raises(ValueError, match="masses must be positive"):
         model()(pack([[[0, 0, 0]]], mass=[[0]]))
+
+
+def test_overflowing_on_shell_energies_cannot_create_a_stationary_pair_frame():
+    events = pack(
+        [[[0, 0, 0], [0, 0, 2]]],
+        momentum=[[[0, 0, 1e200], [0, 0, 1e200]]],
+    )
+    # Infinite reconstructed energies used to yield beta=0, accepting the edge.
+    with pytest.raises(ValueError, match="on-shell energies must be finite"):
+        model()(events)

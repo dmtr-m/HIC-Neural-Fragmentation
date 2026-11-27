@@ -114,6 +114,8 @@ class SpatialMST(nn.Module):
                 momenta = on_shell_four_momenta(
                     particles[:, :3], particles[:, 6], torch.ones(n, dtype=torch.bool)
                 )
+                if not torch.isfinite(momenta).all():
+                    raise ValueError("reconstructed on-shell energies must be finite")
                 pair_momenta = momenta[pairs].sum(dim=1)
                 beta = pair_momenta[:, 1:] / pair_momenta[:, :1]
                 if not torch.isfinite(beta).all() or (beta.square().sum(-1) >= 1).any():
