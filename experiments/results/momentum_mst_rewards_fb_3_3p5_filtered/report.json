@@ -1,0 +1,231 @@
+{
+  "data": "data/urqmd_parquet/xecs_hse.parquet",
+  "git_commit": "ed4261eb67152232960a8af24d8dcd9659ffa3cb",
+  "branch": "experiment/mst-isotope-filter-plots",
+  "git_worktree_has_uncommitted_changes": true,
+  "event_selection": {
+    "fB_min_inclusive": 3.0,
+    "fB_max_exclusive": 3.5,
+    "event_count": 1291
+  },
+  "particle_selection": {
+    "pdg": [
+      2212,
+      2112
+    ],
+    "status": [
+      0
+    ],
+    "pz_min_inclusive": 0.0
+  },
+  "mst": {
+    "baseline": "MomentumMST",
+    "pair_rest_frame_momentum_difference_cutoff_gev": 0.2,
+    "momentum_distance": "|p_i* - p_j*| = 2*k*, not k*",
+    "candidate_search": "all unordered pairs; no spatial cut",
+    "time_convention": "frozen boosted snapshot, no propagation"
+  },
+  "source_time_fm": {
+    "min": 100.0,
+    "max": 100.0
+  },
+  "isotope_filter": {
+    "table": "/Users/dmitry/Personal/Projects/PiGAN/HIC-fragments-identification/data/stable_isotopes.csv",
+    "table_sha256": "bb0c9bf0a012f3b5ab878e0de2c8c12c11a0fb166d7919253d78a8ef99183e95",
+    "allowed_compositions": 244,
+    "selection": "Largest feasible A; species-aware nearest retention",
+    "center": "Fixed original-parent geometric center in its frozen COM snapshot",
+    "leftovers": "Each removed nucleon remains an individual singleton",
+    "isotope_ties": "Smallest retained sum of squared radii, then lower Z and N",
+    "radius_ties": "Input particle order",
+    "binding_energy_acceptance": false
+  },
+  "filter_diagnostics": {
+    "parent_fragment_count": {
+      "mean": 1.7513555383423702,
+      "std": 0.894073999247353,
+      "min": 0.0,
+      "p05": 1.0,
+      "median": 2.0,
+      "p95": 3.5,
+      "max": 5.0,
+      "positive_fraction": 0.9984508133230054
+    },
+    "free_nucleon_count": {
+      "mean": 2.8133230054221534,
+      "std": 2.141869581852298,
+      "min": 0.0,
+      "p05": 0.0,
+      "median": 3.0,
+      "p95": 7.0,
+      "max": 12.0,
+      "positive_fraction": 0.8745158791634392
+    },
+    "stable_nucleus_count": {
+      "mean": 0.9876065065840434,
+      "std": 0.422067359429293,
+      "min": 0.0,
+      "p05": 0.0,
+      "median": 1.0,
+      "p95": 2.0,
+      "max": 3.0,
+      "positive_fraction": 0.9062742060418281
+    },
+    "retained_nucleon_count": {
+      "mean": 6.584817970565453,
+      "std": 4.430467316788848,
+      "min": 0.0,
+      "p05": 0.0,
+      "median": 6.0,
+      "p95": 15.0,
+      "max": 22.0,
+      "positive_fraction": 0.9062742060418281
+    }
+  },
+  "filter_checks": {
+    "particles_and_charge_preserved": true,
+    "no_cross_parent_merges": true,
+    "maximal_table_core_per_parent": true,
+    "all_other_nucleons_are_singletons": true
+  },
+  "nucleon_mass_gev": 0.938,
+  "regularization_coefficient": 0.4,
+  "coefficients": {
+    "coulomb": {
+      "e_squared": 0.00144
+    },
+    "yukawa": {
+      "v0": -0.02,
+      "gamma_y": 1.4
+    },
+    "skyrme2": {
+      "t1": -1.0,
+      "alpha": 0.25
+    },
+    "skyrme3": {
+      "t_gamma": 2.0,
+      "alpha": 0.25,
+      "gamma": 1.46
+    },
+    "weizsaecker": {
+      "a_v": 0.016,
+      "a_s": 0.018,
+      "a_c": 0.00072,
+      "a_a": 0.0235,
+      "a_p": 0.011
+    }
+  },
+  "coefficient_status": "Illustrative test values, not calibrated production parameters",
+  "units": "GeV for energies, momenta and masses; fm for positions and ranges",
+  "precision": "Dataset float32 encoding followed by float64 MST/reward arithmetic",
+  "particle_counts": {
+    "mean": 9.398140975987607,
+    "std": 4.328144377288378,
+    "min": 0.0,
+    "p05": 3.0,
+    "median": 9.0,
+    "p95": 17.0,
+    "max": 26.0,
+    "positive_fraction": 0.9984508133230054
+  },
+  "fragment_counts": {
+    "mean": 3.8009295120061966,
+    "std": 2.128769139682918,
+    "min": 0.0,
+    "p05": 1.0,
+    "median": 4.0,
+    "p95": 8.0,
+    "max": 13.0,
+    "positive_fraction": 0.9984508133230054
+  },
+  "empty_events": 2,
+  "reward_positive_fraction_policy": "For reward sign statistics, events with fragment_count == particle_count are analytically zero; all other events use R > 0. Raw scores and other statistics are unchanged. No energy tolerance or clipping is applied.",
+  "reward_statistics_gev": {
+    "kinetic": {
+      "mean": -0.08642790763870568,
+      "std": 0.08251568627010286,
+      "min": -0.438760204271359,
+      "p05": -0.244706934123397,
+      "median": -0.06828487430739849,
+      "p95": -0.0,
+      "max": 1.1102230246251565e-15,
+      "positive_fraction": 0.0
+    },
+    "coulomb": {
+      "mean": -0.002077489349851878,
+      "std": 0.0032011560583524172,
+      "min": -0.03327013697032023,
+      "p05": -0.008896393543977022,
+      "median": -0.0008614030420456416,
+      "p95": -0.0,
+      "max": -0.0,
+      "positive_fraction": 0.0
+    },
+    "yukawa": {
+      "mean": 0.028893287636176206,
+      "std": 0.044639358013026736,
+      "min": -0.0,
+      "p05": -0.0,
+      "median": 0.012247470403983073,
+      "p95": 0.1126138716878124,
+      "max": 0.47729452749117324,
+      "positive_fraction": 0.9062742060418281
+    },
+    "skyrme2": {
+      "mean": 0.059701615453483715,
+      "std": 0.08282032596728414,
+      "min": -0.0,
+      "p05": -0.0,
+      "median": 0.028444828588434695,
+      "p95": 0.21444355214922323,
+      "max": 0.5624046210089848,
+      "positive_fraction": 0.9062742060418281
+    },
+    "skyrme3": {
+      "mean": -0.005294654837366563,
+      "std": 0.00919802555534711,
+      "min": -0.07564554051282915,
+      "p05": -0.02111601711074468,
+      "median": -0.0017948883784825354,
+      "p95": -0.0,
+      "max": -0.0,
+      "positive_fraction": 0.0
+    },
+    "weizsaecker": {
+      "mean": 0.015648210723041824,
+      "std": 0.01532109224322382,
+      "min": -0.0034811148227836897,
+      "p05": -0.0017405574113918449,
+      "median": 0.01187887628223604,
+      "p95": 0.046676791275974475,
+      "max": 0.07424833099966126,
+      "positive_fraction": 0.7598760650658405
+    },
+    "physical": {
+      "mean": -0.0052051487362642,
+      "std": 0.058297877135379955,
+      "min": -0.13072148542590772,
+      "p05": -0.07688613433713337,
+      "median": -0.008239229676044957,
+      "p95": 0.09116578129127428,
+      "max": 0.49897443162498156,
+      "positive_fraction": 0.2804027885360186
+    },
+    "total": {
+      "mean": 0.010443061986777621,
+      "std": 0.06414452064565808,
+      "min": -0.09927670690090011,
+      "p05": -0.05339999576020617,
+      "median": -0.0028515067626659635,
+      "p95": 0.12269047005007101,
+      "max": 0.5575169936355624,
+      "positive_fraction": 0.37335398915569323
+    }
+  },
+  "checks": {
+    "all_scores_finite": true,
+    "contribution_sum_matches_wrapper": true,
+    "event_particle_counts_aligned": true,
+    "same_events_and_particle_counts_as_spatial_diagnostic": true
+  }
+}

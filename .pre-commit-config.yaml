@@ -3,6 +3,8 @@ repos:
     rev: v4.5.0
     hooks:
       - id: check-added-large-files
+        # Preserve the intentional per-event threshold-sweep result tables.
+        exclude: ^experiments/results/[^/]+/event_rewards_by_threshold\.csv$
       - id: check-symlinks
       - id: destroyed-symlinks
       - id: trailing-whitespace

@@ -1,0 +1,169 @@
+{
+  "data": "data/urqmd_parquet/xecs_hse.parquet",
+  "git_commit": "060e52305ab26c98107d1e2d7815e3dc8da57246",
+  "branch": "feature/stable-isotope-filter",
+  "git_worktree_has_uncommitted_changes": true,
+  "event_selection": {
+    "fB_min_inclusive": 3.0,
+    "fB_max_exclusive": 3.5,
+    "event_count": 1291
+  },
+  "particle_selection": {
+    "pdg": [
+      2212,
+      2112
+    ],
+    "status": [
+      0
+    ],
+    "pz_min_inclusive": 0.0
+  },
+  "mst": {
+    "baseline": "SpatialMST",
+    "pair_rest_frame_cutoff_fm": 4.0,
+    "time_convention": "frozen boosted snapshot, no propagation"
+  },
+  "source_time_fm": {
+    "min": 100.0,
+    "max": 100.0
+  },
+  "nucleon_mass_gev": 0.938,
+  "regularization_coefficient": 0.4,
+  "coefficients": {
+    "coulomb": {
+      "e_squared": 0.00144
+    },
+    "yukawa": {
+      "v0": -0.02,
+      "gamma_y": 1.4
+    },
+    "skyrme2": {
+      "t1": -1.0,
+      "alpha": 0.25
+    },
+    "skyrme3": {
+      "t_gamma": 2.0,
+      "alpha": 0.25,
+      "gamma": 1.46
+    },
+    "weizsaecker": {
+      "a_v": 0.016,
+      "a_s": 0.018,
+      "a_c": 0.00072,
+      "a_a": 0.0235,
+      "a_p": 0.011
+    }
+  },
+  "coefficient_status": "Illustrative test values, not calibrated production parameters",
+  "units": "GeV for energies, momenta and masses; fm for positions and ranges",
+  "precision": "Dataset float32 encoding followed by float64 MST/reward arithmetic",
+  "particle_counts": {
+    "mean": 9.398140975987607,
+    "std": 4.328144377288378,
+    "min": 0.0,
+    "p05": 3.0,
+    "median": 9.0,
+    "p95": 17.0,
+    "max": 26.0,
+    "positive_fraction": 0.9984508133230054
+  },
+  "fragment_counts": {
+    "mean": 2.533694810224632,
+    "std": 1.0909366844242876,
+    "min": 0.0,
+    "p05": 1.0,
+    "median": 2.0,
+    "p95": 4.0,
+    "max": 6.0,
+    "positive_fraction": 0.9984508133230054
+  },
+  "empty_events": 2,
+  "reward_positive_fraction_policy": "For reward sign statistics, events with fragment_count == particle_count are analytically zero; all other events use R > 0. Raw scores and other statistics are unchanged. No energy tolerance or clipping is applied.",
+  "reward_statistics_gev": {
+    "kinetic": {
+      "mean": -0.1242238242188598,
+      "std": 0.09412402519402274,
+      "min": -0.5388280093245783,
+      "p05": -0.30718611808470464,
+      "median": -0.10404517367406896,
+      "p95": -0.0039636526647429116,
+      "max": 6.661338147750939e-16,
+      "positive_fraction": 0.0
+    },
+    "coulomb": {
+      "mean": -0.0027050488852669668,
+      "std": 0.004108859849586573,
+      "min": -0.032700963611063706,
+      "p05": -0.009991537247916352,
+      "median": -0.0011939847433042189,
+      "p95": -0.0,
+      "max": -0.0,
+      "positive_fraction": 0.0
+    },
+    "yukawa": {
+      "mean": 0.043056507302969525,
+      "std": 0.05162220051990277,
+      "min": -0.0,
+      "p05": 0.00031592077498766066,
+      "median": 0.025948901912164802,
+      "p95": 0.14524113803279015,
+      "max": 0.4761017635684074,
+      "positive_fraction": 0.9535243996901627
+    },
+    "skyrme2": {
+      "mean": 0.09062106519426193,
+      "std": 0.09896791362848231,
+      "min": -0.0,
+      "p05": 0.0004996235201316478,
+      "median": 0.059325156054684296,
+      "p95": 0.28986564304444146,
+      "max": 0.7490707826874963,
+      "positive_fraction": 0.9535243996901627
+    },
+    "skyrme3": {
+      "mean": -0.008138560008685168,
+      "std": 0.011263451604087295,
+      "min": -0.09138379026808695,
+      "p05": -0.029507513805092832,
+      "median": -0.0042024095461028815,
+      "p95": -6.3788690050415285e-06,
+      "max": -0.0,
+      "positive_fraction": 0.0
+    },
+    "weizsaecker": {
+      "mean": 0.00612851192931284,
+      "std": 0.021568994342298652,
+      "min": -0.07817318891544463,
+      "p05": -0.029208038431569047,
+      "median": 0.0067568630646482886,
+      "p95": 0.0428734622776604,
+      "max": 0.08017635061206695,
+      "positive_fraction": 0.6041828040278854
+    },
+    "physical": {
+      "mean": -0.0013898606155804706,
+      "std": 0.06945240180436703,
+      "min": -0.1562510420926159,
+      "p05": -0.08145995798535358,
+      "median": -0.010414030932983962,
+      "p95": 0.12164598835541462,
+      "max": 0.5107278749550082,
+      "positive_fraction": 0.343144848954299
+    },
+    "total": {
+      "mean": 0.00473865131373237,
+      "std": 0.07921367890284854,
+      "min": -0.18375560468071409,
+      "p05": -0.0849160674588737,
+      "median": -0.009046794235165323,
+      "p95": 0.1483855783951089,
+      "max": 0.5740000649968412,
+      "positive_fraction": 0.37335398915569323
+    }
+  },
+  "checks": {
+    "all_scores_finite": true,
+    "contribution_sum_matches_wrapper": true,
+    "event_particle_counts_aligned": true
+  }
+}
